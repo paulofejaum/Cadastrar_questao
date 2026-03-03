@@ -1,0 +1,834 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<metaIRSA | Cadastrar questão – Protótipo</title><meta charset="utf-8"/>
+<style>
+  :root{
+    --brand:#0a63a4;
+    --brand-600:#0d77c3;
+    --grad:#1aa0d8;
+    --accent:#f4a200;
+    --text:#1b2b34;
+    --muted:#6b7a86;
+    --line:#e6ecf1;
+    --bg:#ffffff;
+    --danger:#c62828;
+    --ok:#147d3f;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;background:var(--bg);color:var(--text);
+    font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,"Helvetica Neue",Arial,"Noto Sans","Liberation Sans",sans-serif;
+  }
+  header{
+    background:linear-gradient(90deg,var(--brand) 0%, var(--grad) 100%);
+    color:#fff;padding:18px 24px;font-weight:700;font-size:20px;
+  }
+  main{padding:24px;max-width:1080px;margin:0 auto}
+  nav.meta{font-size:12px;color:var(--muted)}
+  h1{font-size:28px;margin:8px 0 24px;color:var(--brand)}
+  h2{font-size:18px;margin:8px 0 12px}
+  .card{border:1px solid var(--line);border-radius:10px;background:#fff;padding:16px;margin-bottom:16px}
+  .row{display:grid;grid-template-columns:repeat(12,1fr);gap:12px}
+  .col-3{grid-column:span 3}.col-4{grid-column:span 4}.col-6{grid-column:span 6}.col-8{grid-column:span 8}.col-12{grid-column:span 12}
+  label{display:block;font-size:13px;color:var(--muted);margin:8px 0 6px}
+  label .req{color:var(--danger)}
+  input[type=text], input[type=number], select, textarea{
+    width:100%;padding:10px 12px;border:1px solid #ccd6df;border-radius:8px;font-size:14px;background:#fff
+  }
+  textarea{min-height:88px;resize:vertical}
+  .toggle{display:flex;align-items:center;gap:8px;margin:8px 0}
+  .toggle input{transform:scale(1.15)}
+  .toolbar{display:flex;gap:8px;align-items:center;justify-content:flex-end;padding:12px 0 0;flex-wrap:wrap}
+  button{
+    border:1px solid #c9d5df;background:#fff;color:var(--text);
+    padding:10px 14px;border-radius:8px;cursor:pointer;font-weight:600
+  }
+  button.primary{background:var(--accent);border-color:#d79300;color:#fff}
+  button.brand{background:var(--brand);color:#fff;border-color:var(--brand)}
+  button.ghost{background:#f6f9fc}
+  button:disabled{opacity:.6;cursor:not-allowed}
+  .pill{padding:2px 8px;font-size:12px;border-radius:999px;background:#eef6ff;color:#0d5287;border:1px solid #cfe6ff}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .chip{background:#eef6ff;color:#0d5287;border:1px solid #cfe6ff;padding:4px 8px;border-radius:999px;font-size:12px}
+  .success{color:var(--ok);font-size:13px;font-weight:600}
+  .error{color:var(--danger);font-size:13px;margin-top:6px}
+  .saved-answer{border:1px dashed #cfd9e2;border-radius:10px;padding:12px;margin:12px 0;background:#fbfdff}
+  .saved-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+  .inline{display:flex;align-items:center;gap:8px}
+  .divider{height:1px;background:var(--line);margin:12px 0}
+
+  /* -------------------- Modal custom -------------------- */
+  .modal[hidden]{display:none}
+  .modal{position:fixed;inset:0;z-index:50}
+  .modal-backdrop{position:absolute;inset:0;background:rgba(12,39,64,.45)}
+  .modal-dialog{
+    position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    width:min(920px,94vw);max-height:90vh;overflow:auto;border-radius:12px;background:#fff;
+    box-shadow:0 24px 60px rgba(16,41,57,.25)
+  }
+  .modal-head{
+    background:var(--brand);color:#fff;padding:14px 18px;border-radius:12px 12px 0 0;
+    display:flex;align-items:center;justify-content:space-between;font-weight:700
+  }
+  .modal-body{padding:16px 18px}
+  .modal-actions{display:flex;gap:10px;justify-content:flex-end;padding:10px 18px 18px}
+  .close-x{background:transparent;border:none;color:#fff;font-size:22px;cursor:pointer}
+
+  /* grid tipos de risco */
+  .risk-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+  .risk-col h3{margin:0 0 8px;color:#0d5287;font-size:16px}
+  .risk-col .group{display:flex;flex-direction:column;gap:8px}
+  @media (max-width:980px){.risk-grid{grid-template-columns:repeat(2,1fr)}}
+  @media (max-width:640px){.risk-grid{grid-template-columns:1fr}}
+
+  /* helper */
+  .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0,0,0,0)}
+</style>
+</head>
+<body>
+<header>SIRSA | Sistema de Análise de Risco Social, Ambiental e Climático</header>
+<main>
+  <nav class="meta">Voltar / Formulários / <strong>Cadastrar questão</strong></nav>
+  <h1>Cadastrar questão</h1>
+
+  <!-- ===================== QUESTÃO ===================== -->
+  <section class="card" id="questionCard">
+    <h2>Parametrizar questão</h2>
+
+    <!-- form editável -->
+    <div id="questionForm">
+      <div class="row">
+        <div class="col-4">
+          <label>Seção <span class="req">*</span></label>
+          <select id="qSecao">
+            <option value="">Selecione…</option>
+            <option>Aspectos gerais</option><option>Social</option><option>Ambiental</option><option>Climático</option>
+          </select>
+        </div>
+        <div class="col-4">
+          <label>Subseção <span class="req">*</span></label>
+          <select id="qSubsecao">
+            <option value="">Selecione…</option>
+            <option>Saúde e segurança do trabalho</option>
+            <option>Políticas e governança</option>
+            <option>Energia e conservação</option>
+            <option>Intempéries</option>
+          </select>
+        </div>
+        <div class="col-4">
+          <label>Tipo de seleção <span class="req">*</span></label>
+          <select id="qTipoSelecao">
+            <option value="">Selecione…</option>
+            <option>Única</option><option>Múltipla</option><option>Escala (1-5)</option>
+          </select>
+        </div>
+        <div class="col-12">
+          <label>Descrição da questão <span class="req">*</span></label>
+          <input id="qDescricao" type="text" placeholder="A Política Social, Ambiental e Climática contemplando os aspectos…"/>
+        </div>
+        <div class="col-12 toggle">
+          <input id="qAnexoToggle" type="checkbox"/><label for="qAnexoToggle">Permitir anexo</label>
+        </div>
+        <div id="qAnexoRow" class="col-12" hidden>
+          <label>Anexo</label><input id="qAnexoFile" type="file"/>
+        </div>
+        <div class="col-12 toggle">
+          <input id="qObsToggle" type="checkbox"/><label for="qObsToggle">Incluir observações</label>
+        </div>
+        <div id="qObsRow" class="col-12" hidden>
+          <label>Observações</label><textarea id="qObs" placeholder="Escrever observações…"></textarea>
+        </div>
+      </div>
+      <div class="toolbar">
+        <button class="ghost" id="qCancelar">Cancelar</button>
+        <button class="primary" id="qSalvar">Salvar</button>
+      </div>
+      <div id="qError" class="error" hidden></div>
+    </div>
+
+    <!-- visual congelado -->
+    <div id="questionFrozen" hidden>
+      <div class="row">
+        <div class="col-4"><label>Seção</label><input id="fSecao" type="text" readonly/></div>
+        <div class="col-4"><label>Subseção</label><input id="fSubsecao" type="text" readonly/></div>
+        <div class="col-4"><label>Tipo de seleção</label><input id="fTipo" type="text" readonly/></div>
+        <div class="col-12"><label>Descrição da questão</label><input id="fDescricao" type="text" readonly/></div>
+        <div class="col-12">
+          <span id="fAnexo" class="pill" hidden>Anexo permitido</span>
+          <span id="fObsFlag" class="pill" hidden>Com observações</span>
+        </div>
+      </div>
+      <div class="toolbar">
+        <div class="success" style="margin-right:auto">Questão salva</div>
+        <button class="brand" id="qAlterar">Alterar</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== ALTERNATIVA ===================== -->
+  <section class="card" id="altSection" hidden>
+    <div class="inline" style="justify-content:space-between">
+      <h2>Parametrizar alternativa</h2>
+      <div class="inline" style="gap:8px">
+        <button class="ghost" id="btnGerenciar">Gerenciar alternativas</button>
+      </div>
+    </div>
+
+    <!-- Lista de alternativas salvas -->
+    <div id="savedList"></div>
+
+    <!-- Formulário da alternativa corrente -->
+    <div id="altForm">
+      <div class="row">
+        <div class="col-12">
+          <label>Descrever texto da alternativa de resposta <span class="req">*</span></label>
+          <input id="aDescricao" type="text" placeholder="Descrever texto…"/>
+        </div>
+
+        <div class="col-6">
+          <label>Vincular dependência</label>
+          <select id="aDependencia">
+            <option value="">Selecionar questão… (opcional)</option>
+            <option>Q-001 – Política de Saúde</option>
+            <option>Q-002 – Emissões GEE</option>
+            <option>Q-003 – Gestão de resíduos</option>
+          </select>
+        </div>
+
+        <div class="col-6 inline" style="padding-top:28px">
+          <button type="button" class="ghost" id="aBtnRisco">Tipos de Risco</button>
+          <span id="aRiscoChips" class="chips"></span>
+          <button type="button" class="ghost" id="aBtnPontuacao">Pontuação</button>
+          <span id="aPontChips" class="chips"></span>
+        </div>
+
+        <div class="col-12 toggle">
+          <input id="aJustToggle" type="checkbox"/><label for="aJustToggle">Incluir “Justificar”</label>
+        </div>
+
+        <div class="col-12 toggle">
+          <input id="aObsToggle" type="checkbox"/><label for="aObsToggle">Incluir observações</label>
+        </div>
+        <div id="aObsRow" class="col-12" hidden>
+          <label>Observações da resposta</label><textarea id="aObs" placeholder="Escrever observações…"></textarea>
+        </div>
+      </div>
+
+      <div class="toolbar" id="altToolbarDefault">
+        <button class="ghost" id="aCancelar">Cancelar</button>
+        <button class="primary" id="aSalvar">Salvar</button>
+      </div>
+
+      <div class="toolbar" id="altToolbarAfter" hidden>
+        <button class="ghost" id="aFechar">Fechar</button>
+        <button class="brand" id="aNova">Nova resposta</button>
+      </div>
+
+      <div id="aError" class="error" hidden></div>
+    </div>
+  </section>
+</main>
+
+<!-- ===================== MODAIS ===================== -->
+
+<!-- Alterar questão -->
+<div id="modalQuestao" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="mQTitle">
+  <div class="modal-backdrop" data-close="modalQuestao"></div>
+  <div class="modal-dialog">
+    <div class="modal-head">
+      <div id="mQTitle">Alterar questão</div>
+      <button class="close-x" data-close="modalQuestao" aria-label="Fechar">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="row">
+        <div class="col-4">
+          <label>Seção <span class="req">*</span></label>
+          <select id="mQSecao">
+            <option>Aspectos gerais</option><option>Social</option><option>Ambiental</option><option>Climático</option>
+          </select>
+        </div>
+        <div class="col-4">
+          <label>Subseção <span class="req">*</span></label>
+          <select id="mQSubsecao">
+            <option>Saúde e segurança do trabalho</option>
+            <option>Políticas e governança</option>
+            <option>Energia e conservação</option>
+            <option>Intempéries</option>
+          </select>
+        </div>
+        <div class="col-4">
+          <label>Tipo de seleção <span class="req">*</span></label>
+          <select id="mQTipo">
+            <option>Única</option><option>Múltipla</option><option>Escala (1-5)</option>
+          </select>
+        </div>
+        <div class="col-12">
+          <label>Descrição da questão <span class="req">*</span></label>
+          <input id="mQDescricao" type="text"/>
+        </div>
+        <div class="col-12 toggle"><input id="mQAnexo" type="checkbox"/><label for="mQAnexo">Permitir anexo</label></div>
+        <div class="col-12 toggle"><input id="mQObsToggle" type="checkbox"/><label for="mQObsToggle">Incluir observações</label></div>
+        <div id="mQObsRow" class="col-12" hidden><label>Observações</label><textarea id="mQObs"></textarea></div>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="ghost" data-close="modalQuestao">Cancelar</button>
+      <button class="primary" id="mQSalvar">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Tipos de risco -->
+<div id="modalRisco" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="mRTitle">
+  <div class="modal-backdrop" data-close="modalRisco"></div>
+  <div class="modal-dialog">
+    <div class="modal-head">
+      <div id="mRTitle">Parametrizar tipo de risco</div>
+      <button class="close-x" data-close="modalRisco" aria-label="Fechar">×</button>
+    </div>
+    <div class="modal-body">
+      <p class="help" style="margin-top:0">Preencha os tipos de risco RSAC sensibilizado no escopo do formulário.</p>
+      <div class="risk-grid" id="riscoGrid">
+        <div class="risk-col">
+          <h3>Risco social</h3>
+          <div class="group">
+            <label><input type="checkbox" class="risco" value="Trabalho escravo"> Trabalho escravo</label>
+            <label><input type="checkbox" class="risco" value="Trabalho infantil"> Trabalho infantil</label>
+            <label><input type="checkbox" class="risco" value="Saúde e segurança do trabalho"> Saúde e segurança do trabalho</label>
+            <label><input type="checkbox" class="risco" value="Danos a populações ou comunidades"> Danos a populações ou comunidades</label>
+          </div>
+        </div>
+        <div class="risk-col">
+          <h3>Risco ambiental</h3>
+          <div class="group">
+            <label><input type="checkbox" class="risco" value="Energia: uso e conservação"> Energia: uso e conservação</label>
+            <label><input type="checkbox" class="risco" value="Água: uso e conservação"> Água: uso e conservação</label>
+            <label><input type="checkbox" class="risco" value="Água: poluição"> Água: poluição</label>
+            <label><input type="checkbox" class="risco" value="Resíduos: gerenciamento e descarte"> Resíduos: gerenciamento e descarte</label>
+            <label><input type="checkbox" class="risco" value="Ar: poluição"> Ar: poluição</label>
+            <label><input type="checkbox" class="risco" value="Biodiversidade e recursos naturais"> Biodiversidade e recursos naturais</label>
+            <label><input type="checkbox" class="risco" value="Materiais perigosos: desastres"> Materiais perigosos: desastres</label>
+            <label><input type="checkbox" class="risco" value="Solo: contaminação"> Solo: contaminação</label>
+          </div>
+        </div>
+        <div class="risk-col">
+          <h3>Risco climático físico</h3>
+          <div class="group">
+            <label><input type="checkbox" class="risco" value="Intempéries"> Intempéries</label>
+            <label><input type="checkbox" class="risco" value="Alterações de longo prazo"> Alterações de longo prazo</label>
+          </div>
+        </div>
+        <div class="risk-col">
+          <h3>Risco climático de transição</h3>
+          <div class="group">
+            <label><input type="checkbox" class="risco" value="Políticas públicas/Legislação"> Políticas públicas/Legislação</label>
+            <label><input type="checkbox" class="risco" value="Tecnologia"> Tecnologia</label>
+            <label><input type="checkbox" class="risco" value="Mercados/Consumidores"> Mercados/Consumidores</label>
+          </div>
+        </div>
+      </div>
+      <div id="rError" class="error" hidden>Selecione ao menos 1 tipo de risco.</div>
+    </div>
+    <div class="modal-actions">
+      <button class="ghost" data-close="modalRisco">Cancelar</button>
+      <button class="primary" id="mRSalvar">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Pontuação -->
+<div id="modalPontuacao" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="mPTitle">
+  <div class="modal-backdrop" data-close="modalPontuacao"></div>
+  <div class="modal-dialog">
+    <div class="modal-head">
+      <div id="mPTitle">Parametrizar pontuação</div>
+      <button class="close-x" data-close="modalPontuacao" aria-label="Fechar">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="row">
+        <div class="col-6">
+          <label>Classificação item selecionado <span class="req">*</span></label>
+          <select id="pSelClass">
+            <option value="">Selecione a classificação</option><option>Alta</option><option>Média</option><option>Baixa</option>
+          </select>
+        </div>
+        <div class="col-6">
+          <label>Pontuação <span class="req">*</span></label>
+          <input id="pSelScore" type="number" min="0" max="999" placeholder="999"/>
+        </div>
+        <div class="col-6">
+          <label>Classificação item não selecionado <span class="req">*</span></label>
+          <select id="pNaoSelClass">
+            <option value="">Selecione a classificação</option><option>Alta</option><option>Média</option><option>Baixa</option>
+          </select>
+        </div>
+        <div class="col-6">
+          <label>Pontuação <span class="req">*</span></label>
+          <input id="pNaoSelScore" type="number" min="0" max="999" placeholder="999"/>
+        </div>
+      </div>
+      <div id="pError" class="error" hidden>Preencha todas as classificações e pontuações.</div>
+    </div>
+    <div class="modal-actions">
+      <button class="ghost" data-close="modalPontuacao">Cancelar</button>
+      <button class="primary" id="mPSalvar">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Editar alternativa -->
+<div id="modalEditarAlt" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="mATitle">
+  <div class="modal-backdrop" data-close="modalEditarAlt"></div>
+  <div class="modal-dialog">
+    <div class="modal-head">
+      <div id="mATitle">Editar alternativa</div>
+      <button class="close-x" data-close="modalEditarAlt" aria-label="Fechar">×</button>
+    </div>
+    <div class="modal-body">
+      <div id="mAId" class="help" style="margin-bottom:8px"></div>
+      <div class="row">
+        <div class="col-12">
+          <label>Descrição <span class="req">*</span></label>
+          <input id="mADescricao" type="text"/>
+        </div>
+        <div class="col-6">
+          <label>Dependência</label>
+          <select id="mADep">
+            <option value="">Selecionar questão… (opcional)</option>
+            <option>Q-001 – Política de Saúde</option>
+            <option>Q-002 – Emissões GEE</option>
+            <option>Q-003 – Gestão de resíduos</option>
+          </select>
+        </div>
+        <div class="col-6 inline" style="padding-top:28px">
+          <button type="button" class="ghost" id="mABtnRisco">Tipos de Risco</button>
+          <span id="mARiscoChips" class="chips"></span>
+          <button type="button" class="ghost" id="mABtnPont">Pontuação</button>
+          <span id="mAPontChips" class="chips"></span>
+        </div>
+        <div class="col-12 toggle">
+          <input id="mAJust" type="checkbox"/><label for="mAJust">Incluir “Justificar”</label>
+        </div>
+        <div class="col-12 toggle">
+          <input id="mAObsToggle" type="checkbox"/><label for="mAObsToggle">Incluir observações</label>
+        </div>
+        <div id="mAObsRow" class="col-12" hidden>
+          <label>Observações</label><textarea id="mAObs"></textarea>
+        </div>
+      </div>
+      <div id="mAError" class="error" hidden></div>
+    </div>
+    <div class="modal-actions">
+      <button class="ghost" data-close="modalEditarAlt">Cancelar</button>
+      <button class="primary" id="mASalvar">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Gerenciar alternativas (lista completa) -->
+<div id="modalGerenciar" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="mGTitle">
+  <div class="modal-backdrop" data-close="modalGerenciar"></div>
+  <div class="modal-dialog">
+    <div class="modal-head">
+      <div id="mGTitle">Gerenciar alternativas</div>
+      <button class="close-x" data-close="modalGerenciar" aria-label="Fechar">×</button>
+    </div>
+    <div class="modal-body" id="gerenciarBody"></div>
+    <div class="modal-actions">
+      <button class="ghost" data-close="modalGerenciar">Fechar</button>
+      <button class="brand" id="gNova">Nova resposta</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ==================== UTIL ==================== */
+const $ = sel => document.querySelector(sel);
+const $$ = sel => Array.from(document.querySelectorAll(sel));
+function show(el){ el.hidden = false; }
+function hide(el){ el.hidden = true; }
+function required(v){ return v != null && String(v).trim() !== ''; }
+function chips(el, arr){
+  el.innerHTML = '';
+  (arr||[]).forEach(v=>{
+    const s=document.createElement('span'); s.className='chip'; s.textContent=v; el.appendChild(s);
+  });
+}
+function escapeHtml(s){ return String(s ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c])); }
+function openModal(id){ const m = document.getElementById(id); if(m){ show(m); } }
+function closeModal(id){ const m = document.getElementById(id); if(m){ hide(m); } }
+document.addEventListener('click', (e)=>{
+  const target = e.target; const closeId = target.getAttribute('data-close');
+  if(closeId){ closeModal(closeId); }
+  if(target.classList.contains('modal-backdrop')){ closeModal(target.getAttribute('data-close')); }
+});
+document.addEventListener('keydown', (e)=>{ if(e.key==='Escape'){ $$('.modal:not([hidden])').forEach(m=>hide(m)); }});
+
+function scrollToId(id){ const el=document.getElementById(id); if(el) el.scrollIntoView({behavior:'smooth',block:'start'}); }
+
+/* ==================== ESTADO ==================== */
+const state = {
+  question: null,
+  answers: [],
+  workForm: { riscos: [], pontuacao: null },
+  modalCtx: { mode: 'form', altId: null } // para risco/pontuação: 'form' | 'edit'
+};
+
+/* ==================== QUESTÃO ==================== */
+$('#qAnexoToggle').addEventListener('change', e => e.target.checked ? show($('#qAnexoRow')) : hide($('#qAnexoRow')));
+$('#qObsToggle').addEventListener('change', e => e.target.checked ? show($('#qObsRow')) : hide($('#qObsRow')));
+
+$('#qCancelar').addEventListener('click', ()=>{
+  $('#qSecao').value=''; $('#qSubsecao').value=''; $('#qTipoSelecao').value='';
+  $('#qDescricao').value=''; $('#qAnexoToggle').checked=false; hide($('#qAnexoRow'));
+  $('#qObsToggle').checked=false; hide($('#qObsRow')); $('#qObs').value='';
+  hide($('#qError'));
+});
+
+$('#qSalvar').addEventListener('click', ()=>{
+  const secao=$('#qSecao').value, sub=$('#qSubsecao').value, tipo=$('#qTipoSelecao').value, desc=$('#qDescricao').value;
+  const errs=[];
+  if(!required(secao)) errs.push('Seção é obrigatória.');
+  if(!required(sub)) errs.push('Subseção é obrigatória.');
+  if(!required(tipo)) errs.push('Tipo de seleção é obrigatório.');
+  if(!required(desc)) errs.push('Descrição da questão é obrigatória.');
+  if(errs.length){ $('#qError').textContent=errs.join(' '); show($('#qError')); return; }
+  hide($('#qError'));
+  state.question = {
+    secao, subsecao: sub, tipo, descricao: desc,
+    permitirAnexo: $('#qAnexoToggle').checked,
+    obs: $('#qObsToggle').checked ? $('#qObs').value : ''
+  };
+  // congela
+  $('#fSecao').value=state.question.secao;
+  $('#fSubsecao').value=state.question.subsecao;
+  $('#fTipo').value=state.question.tipo;
+  $('#fDescricao').value=state.question.descricao;
+  state.question.permitirAnexo ? show($('#fAnexo')) : hide($('#fAnexo'));
+  state.question.obs ? show($('#fObsFlag')) : hide($('#fObsFlag'));
+  hide($('#questionForm')); show($('#questionFrozen'));
+  // seguir para alternativas (imagem 02)
+  show($('#altSection')); scrollToId('altSection');
+});
+
+$('#qAlterar').addEventListener('click', ()=>{
+  if(!state.question) return;
+  $('#mQSecao').value=state.question.secao;
+  $('#mQSubsecao').value=state.question.subsecao;
+  $('#mQTipo').value=state.question.tipo;
+  $('#mQDescricao').value=state.question.descricao;
+  $('#mQAnexo').checked=!!state.question.permitirAnexo;
+  $('#mQObsToggle').checked=!!state.question.obs;
+  $('#mQObsToggle').dispatchEvent(new Event('change'));
+  $('#mQObs').value=state.question.obs||'';
+  openModal('modalQuestao');
+});
+$('#mQObsToggle').addEventListener('change', e => e.target.checked ? show($('#mQObsRow')) : hide($('#mQObsRow')));
+$('#mQSalvar').addEventListener('click', ()=>{
+  if(!required($('#mQDescricao').value)) { return; }
+  state.question = {
+    secao: $('#mQSecao').value,
+    subsecao: $('#mQSubsecao').value,
+    tipo: $('#mQTipo').value,
+    descricao: $('#mQDescricao').value,
+    permitirAnexo: $('#mQAnexo').checked,
+    obs: $('#mQObsToggle').checked ? $('#mQObs').value : ''
+  };
+  $('#fSecao').value=state.question.secao;
+  $('#fSubsecao').value=state.question.subsecao;
+  $('#fTipo').value=state.question.tipo;
+  $('#fDescricao').value=state.question.descricao;
+  state.question.permitirAnexo ? show($('#fAnexo')) : hide($('#fAnexo'));
+  state.question.obs ? show($('#fObsFlag')) : hide($('#fObsFlag'));
+  closeModal('modalQuestao');
+});
+
+/* ==================== ALTERNATIVA – FORM ==================== */
+$('#aObsToggle').addEventListener('change', e => e.target.checked ? show($('#aObsRow')) : hide($('#aObsRow')));
+
+$('#aBtnRisco').addEventListener('click', ()=>{
+  state.modalCtx = { mode: 'form', altId: null };
+  // marcar existentes
+  const vals = new Set(state.workForm.riscos || []);
+  $$('#modalRisco .risco').forEach(ch => ch.checked = vals.has(ch.value));
+  hide($('#rError'));
+  openModal('modalRisco');
+});
+
+$('#aBtnPontuacao').addEventListener('click', ()=>{
+  state.modalCtx = { mode: 'form', altId: null };
+  const p = state.workForm.pontuacao || {};
+  $('#pSelClass').value = p.selClass || '';
+  $('#pSelScore').value = p.selScore || '';
+  $('#pNaoSelClass').value = p.naoSelClass || '';
+  $('#pNaoSelScore').value = p.naoSelScore || '';
+  hide($('#pError'));
+  openModal('modalPontuacao');
+});
+
+$('#aCancelar').addEventListener('click', resetAltForm);
+
+$('#aSalvar').addEventListener('click', ()=>{
+  const desc=$('#aDescricao').value;
+  const hasRisco=(state.workForm.riscos||[]).length>0;
+  const hasPont=!!state.workForm.pontuacao;
+  const errs=[];
+  if(!required(desc)) errs.push('Descrição da resposta é obrigatória.');
+  if(!hasRisco) errs.push('Tipos de Risco é obrigatório.');
+  if(!hasPont) errs.push('Pontuação é obrigatória.');
+  if(errs.length){ $('#aError').textContent=errs.join(' '); show($('#aError')); return; }
+  hide($('#aError'));
+
+  const alt = {
+    id: nextAltId(),
+    descricao: desc,
+    dependencia: $('#aDependencia').value || null,
+    riscos: [...state.workForm.riscos],
+    pontuacao: {...state.workForm.pontuacao},
+    justificar: $('#aJustToggle').checked,
+    obs: $('#aObsToggle').checked ? $('#aObs').value : ''
+  };
+  state.answers.push(alt);
+  renderAnswers();
+  // troca botões
+  hide($('#altToolbarDefault')); show($('#altToolbarAfter'));
+  // bloqueia form atual (sinal de que aquela foi salva)
+  disableAltForm(true);
+});
+
+$('#aNova').addEventListener('click', ()=>{
+  resetAltForm();
+  hide($('#altToolbarAfter')); show($('#altToolbarDefault'));
+  scrollToId('altSection'); $('#aDescricao').focus();
+});
+$('#aFechar').addEventListener('click', ()=>{
+  alert('Protótipo: fluxo encerrado. Alternativas salvas: '+state.answers.length);
+});
+
+/* ==================== ALTERNATIVA – LISTA/RENDER ==================== */
+function nextAltId(){ return 'ALT-' + String(state.answers.length+1).padStart(3,'0'); }
+
+function renderAnswers(){
+  const wrap = $('#savedList');
+  wrap.innerHTML = '';
+  const total = state.answers.length;
+  state.answers.forEach(a => {
+    const card = document.createElement('div');
+    card.className='saved-answer';
+    // cabeçalho
+    const head=document.createElement('div'); head.className='saved-head';
+    const title=document.createElement('div'); title.innerHTML=`<strong>${a.id}</strong> – alternativa salva`;
+    const actions=document.createElement('div'); actions.className='inline';
+    const btnEdit=document.createElement('button'); btnEdit.className='brand'; btnEdit.textContent='Alterar';
+    btnEdit.addEventListener('click', ()=>openEditAlt(a.id));
+    actions.appendChild(btnEdit);
+    if(total>1){
+      const btnDel=document.createElement('button'); btnDel.className='ghost'; btnDel.style.color='var(--danger)'; btnDel.style.borderColor='var(--danger)'; btnDel.textContent='Excluir';
+      btnDel.addEventListener('click', ()=>{
+        if(confirm(`Excluir a alternativa ${a.id}?`)){
+          state.answers = state.answers.filter(x=>x.id!==a.id);
+          renderAnswers();
+        }
+      });
+      actions.appendChild(btnDel);
+    }
+    head.appendChild(title); head.appendChild(actions);
+    // corpo
+    const body=document.createElement('div');
+    body.innerHTML = `
+      <div><span class="pill">Descrição</span> ${escapeHtml(a.descricao)}</div>
+      ${a.dependencia ? `<div style="margin-top:6px"><span class="pill">Dependência</span> ${escapeHtml(a.dependencia)}</div>`:''}
+      <div class="chips" style="margin-top:6px">${a.riscos.map(r=>`<span class="chip">${escapeHtml(r)}</span>`).join('')}</div>
+      <div class="chips" style="margin-top:6px">
+        <span class="chip">Sel.: ${escapeHtml(a.pontuacao.selClass)} = ${escapeHtml(a.pontuacao.selScore)}</span>
+        <span class="chip">Não sel.: ${escapeHtml(a.pontuacao.naoSelClass)} = ${escapeHtml(a.pontuacao.naoSelScore)}</span>
+      </div>
+      ${a.justificar ? `<div class="pill" style="display:inline-block;margin-top:6px">Solicitar “Justificar”</div>`:''}
+      ${a.obs ? `<div class="help" style="margin-top:8px">Obs.: ${escapeHtml(a.obs)}</div>`:''}
+    `;
+    card.appendChild(head); card.appendChild(body);
+    wrap.appendChild(card);
+  });
+}
+
+/* ==================== EDITAR ALTERNATIVA (modal) ==================== */
+function openEditAlt(id){
+  const a = state.answers.find(x=>x.id===id); if(!a) return;
+  $('#mAId').textContent = `Editando ${a.id}`;
+  $('#mADescricao').value = a.descricao;
+  $('#mADep').value = a.dependencia || '';
+  $('#mAJust').checked = !!a.justificar;
+  $('#mAObsToggle').checked = !!a.obs; $('#mAObsToggle').dispatchEvent(new Event('change')); $('#mAObs').value = a.obs || '';
+  chips($('#mARiscoChips'), a.riscos);
+  chips($('#mAPontChips'), [
+    `Sel.: ${a.pontuacao.selClass} = ${a.pontuacao.selScore}`,
+    `Não sel.: ${a.pontuacao.naoSelClass} = ${a.pontuacao.naoSelScore}`
+  ]);
+  state.modalCtx = { mode: 'edit', altId: id };
+  openModal('modalEditarAlt');
+}
+$('#mAObsToggle').addEventListener('change', e=> e.target.checked ? show($('#mAObsRow')) : hide($('#mAObsRow')));
+
+$('#mABtnRisco').addEventListener('click', ()=>{
+  const id = state.modalCtx.altId; const a = state.answers.find(x=>x.id===id);
+  const vals = new Set((a?.riscos)||[]);
+  $$('#modalRisco .risco').forEach(ch=> ch.checked = vals.has(ch.value));
+  hide($('#rError'));
+  openModal('modalRisco');
+});
+$('#mABtnPont').addEventListener('click', ()=>{
+  const id = state.modalCtx.altId; const a = state.answers.find(x=>x.id===id);
+  const p = (a?.pontuacao)||{};
+  $('#pSelClass').value=p.selClass||''; $('#pSelScore').value=p.selScore||'';
+  $('#pNaoSelClass').value=p.naoSelClass||''; $('#pNaoSelScore').value=p.naoSelScore||'';
+  hide($('#pError'));
+  openModal('modalPontuacao');
+});
+
+$('#mASalvar').addEventListener('click', ()=>{
+  const id = state.modalCtx.altId; const a = state.answers.find(x=>x.id===id); if(!a) return;
+  const errs=[];
+  if(!required($('#mADescricao').value)) errs.push('Descrição da resposta é obrigatória.');
+  if(!a.riscos || a.riscos.length===0) errs.push('Tipos de Risco é obrigatório.');
+  if(!a.pontuacao) errs.push('Pontuação é obrigatória.');
+  if(errs.length){ $('#mAError').textContent=errs.join(' '); show($('#mAError')); return; }
+  hide($('#mAError'));
+  a.descricao = $('#mADescricao').value;
+  a.dependencia = $('#mADep').value || null;
+  a.justificar = $('#mAJust').checked;
+  a.obs = $('#mAObsToggle').checked ? $('#mAObs').value : '';
+  renderAnswers();
+  closeModal('modalEditarAlt');
+});
+
+/* ==================== GERENCIAR ALTERNATIVAS (modal) ==================== */
+$('#btnGerenciar').addEventListener('click', ()=>{ renderGerenciar(); openModal('modalGerenciar'); });
+$('#gNova').addEventListener('click', ()=>{ closeModal('modalGerenciar'); $('#aNova').click(); });
+
+function renderGerenciar(){
+  const body = $('#gerenciarBody');
+  body.innerHTML = '';
+  if(state.answers.length===0){
+    body.innerHTML = '<p class="help">Nenhuma alternativa cadastrada ainda.</p>';
+    return;
+  }
+  state.answers.forEach((a, idx) => {
+    const box = document.createElement('div');
+    box.className='card';
+    box.style.borderColor='#ccd6df';
+    box.innerHTML = `
+      <div class="inline" style="justify-content:space-between;margin-bottom:8px">
+        <strong>${a.id}</strong>
+        <div class="inline">
+          <button class="brand" data-edit="${a.id}">Abrir edição</button>
+          ${state.answers.length>1 ? `<button class="ghost" data-del="${a.id}" style="color:var(--danger);border-color:var(--danger)">Remover</button>`:''}
+        </div>
+      </div>
+      <div class="row">
+        <div class="col-12">
+          <label>Descrição</label>
+          <input data-desc="${a.id}" value="${escapeHtml(a.descricao)}"/>
+        </div>
+      </div>
+      <div class="help" style="margin-top:6px">Riscos: ${a.riscos.map(escapeHtml).join(', ') || '—'} | Pontuação: ${a.pontuacao ? `Sel. ${a.pontuacao.selClass}=${a.pontuacao.selScore}; Não sel. ${a.pontuacao.naoSelClass}=${a.pontuacao.naoSelScore}` : '—'}</div>
+    `;
+    body.appendChild(box);
+  });
+
+  // liga eventos
+  body.querySelectorAll('[data-edit]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const id = btn.getAttribute('data-edit');
+      closeModal('modalGerenciar');
+      openEditAlt(id);
+    });
+  });
+  body.querySelectorAll('[data-del]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const id = btn.getAttribute('data-del');
+      if(confirm(`Remover ${id}?`)){
+        state.answers = state.answers.filter(x=>x.id!==id);
+        renderAnswers(); renderGerenciar();
+      }
+    });
+  });
+  body.querySelectorAll('[data-desc]').forEach(inp=>{
+    inp.addEventListener('change', ()=>{
+      const id = inp.getAttribute('data-desc');
+      const a = state.answers.find(x=>x.id===id);
+      if(a){ a.descricao = inp.value; renderAnswers(); }
+    });
+  });
+}
+
+/* ==================== MODAIS: SALVAR RISCO/PONTUAÇÃO (contexto) ==================== */
+$('#mRSalvar').addEventListener('click', ()=>{
+  const selecionados = $$('#modalRisco .risco').filter(ch=>ch.checked).map(ch=>ch.value);
+  if(selecionados.length===0){ show($('#rError')); return; }
+  hide($('#rError'));
+  const ctx = state.modalCtx;
+  if(ctx.mode==='form'){
+    state.workForm.riscos = selecionados;
+    chips($('#aRiscoChips'), selecionados.slice(0,3));
+    if(selecionados.length>3){
+      const extra=document.createElement('span');extra.className='chip';extra.textContent=`+${selecionados.length-3}`;
+      $('#aRiscoChips').appendChild(extra);
+    }
+  } else if(ctx.mode==='edit'){
+    const a = state.answers.find(x=>x.id===ctx.altId);
+    if(a){ a.riscos = selecionados; chips($('#mARiscoChips'), selecionados); renderAnswers(); }
+  }
+  closeModal('modalRisco');
+});
+$('#mPSalvar').addEventListener('click', ()=>{
+  const selClass=$('#pSelClass').value, selScore=$('#pSelScore').value;
+  const naoSelClass=$('#pNaoSelClass').value, naoSelScore=$('#pNaoSelScore').value;
+  const ok = [selClass,selScore,naoSelClass,naoSelScore].every(required);
+  if(!ok){ show($('#pError')); return; }
+  hide($('#pError'));
+  const ctx = state.modalCtx;
+  const payload = { selClass, selScore, naoSelClass, naoSelScore };
+  if(ctx.mode==='form'){
+    state.workForm.pontuacao = payload;
+    $('#aPontChips').innerHTML='';
+    chips($('#aPontChips'), [
+      `Sel.: ${selClass} = ${selScore}`,
+      `Não sel.: ${naoSelClass} = ${naoSelScore}`
+    ]);
+  } else if(ctx.mode==='edit'){
+    const a = state.answers.find(x=>x.id===ctx.altId);
+    if(a){ a.pontuacao = payload; chips($('#mAPontChips'), [
+      `Sel.: ${selClass} = ${selScore}`,
+      `Não sel.: ${naoSelClass} = ${naoSelScore}`
+    ]); renderAnswers(); }
+  }
+  closeModal('modalPontuacao');
+});
+
+/* ==================== HELPERS DO FORM DE ALTERNATIVA ==================== */
+function disableAltForm(flag){
+  ['#aDescricao','#aDependencia','#aJustToggle','#aObsToggle','#aObs','#aBtnRisco','#aBtnPontuacao'].forEach(sel=>{
+    const el=$(sel); if(el) el.disabled=!!flag;
+  });
+}
+function resetAltForm(){
+  $('#aDescricao').value=''; $('#aDependencia').value='';
+  $('#aJustToggle').checked=false;
+  $('#aObsToggle').checked=false; hide($('#aObsRow')); $('#aObs').value='';
+  state.workForm.riscos=[]; $('#aRiscoChips').innerHTML='';
+  state.workForm.pontuacao=null; $('#aPontChips').innerHTML='';
+  disableAltForm(false); hide($('#aError'));
+}
+
+/* ==================== INÍCIO ==================== */
+(function init(){
+  // só garante que a tela de alternativas esteja oculta na carga inicial
+  hide($('#altSection'));
+})();
+</script>
+</body>
+</html>
+
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
